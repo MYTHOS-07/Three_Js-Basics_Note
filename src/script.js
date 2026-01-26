@@ -1,6 +1,5 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { RGBELoader } from "three/addons/loaders/RGBELoader.js";
 
 // scene
 const scene = new THREE.Scene();
@@ -11,46 +10,19 @@ const camera = new THREE.PerspectiveCamera(
   100,
 );
 
-// Camera
-camera.position.z = 2;
-
-// light
-const light = new THREE.DirectionalLight("white", 10);
-light.position.set(2, 2, 2);
-// scene.add(light);
-
-// texture loader
-// Earth
 let textureLoader = new THREE.TextureLoader();
-let tex = textureLoader.load("./Earth.jpg");
 
-// clouds
-let tex2 = textureLoader.load("./clouds.jpg");
-tex.colorSpace = THREE.SRGBColorSpace;
+// Camera
+camera.position.z = 5;
 
 // sphere
-const earthGeo = new THREE.SphereGeometry(1, 250, 250);
-const earthMat = new THREE.MeshPhysicalMaterial({ map: tex });
-const earth = new THREE.Mesh(earthGeo, earthMat);
-scene.add(earth);
+const geometry = new THREE.BoxGeometry(1, 2, 3);
+const Material = new THREE.MeshBasicMaterial({ color: "red" });
+const mesh = new THREE.Mesh(geometry, Material);
 
-// another sphere
-const cloudGeo = new THREE.SphereGeometry(1.01, 250, 250);
-const cloudMat = new THREE.MeshPhysicalMaterial({ alphaMap: tex2 });
-cloudMat.transparent = true;
-const cloud = new THREE.Mesh(cloudGeo, cloudMat);
-scene.add(cloud);
+mesh.lookAt(new THREE.Vector3(-1, 1, 0));
 
-// HDRI lightning
-let hdri = new RGBELoader();
-hdri.load(
-  "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/4k/buikslotermeerplein_4k.hdr",
-  (hdritexture) => {
-    hdritexture.mapping = THREE.EquirectangularReflectionMapping;
-    scene.environment = hdritexture;
-    // scene.background = hdritexture;
-  },
-);
+scene.add(mesh);
 
 // rendering model
 const canvas = document.querySelector("canvas");
@@ -64,10 +36,18 @@ let clock = new THREE.Clock();
 const controls = new OrbitControls(camera, canvas);
 controls.update();
 
+const mouse = { x: 0, y: 0 };
+
+window.addEventListener("mousemove", (e) => {
+  mouse.x = e.clientX / window.innerWidth;
+  mouse.y = e.clientY / window.innerHeight;
+});
+
 function animate() {
   window.requestAnimationFrame(animate);
-  cloud.rotation.y = clock.getElapsedTime() * 0.02;
-  earth.rotation.y = clock.getElapsedTime() * 0.01;
+  // mesh.rotation.y = clock.getElapsedTime();
+  mesh.lookAt(new THREE.Vector3(mouse.x - 0.5, -mouse.y + 0.5, 1));
+
   controls.update();
   renderer.render(scene, camera);
 }
