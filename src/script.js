@@ -35,14 +35,24 @@ let clock = new THREE.Clock();
 
 // OrbitControls
 const controls = new OrbitControls(camera, canvas);
-controls.update();
 
-const mouse = { x: 0, y: 0 };
+// controls.enableDamping = true;
 
-window.addEventListener("mousemove", (e) => {
-  mouse.x = e.clientX / window.innerWidth;
-  mouse.y = e.clientY / window.innerHeight;
-});
+// controls.minDistance = 3;
+// controls.maxDistance = 10;
+
+// controls.minZoom = 2;
+// controls.maxZoom = 10;
+
+// controls.minPolarAngle = Math.PI / 4; // Vertical limitation at rotation
+// controls.maxPolarAngle = Math.PI / 1.25; // Vertical limitation at rotation
+
+// controls.maxAzimuthAngle = -Math.PI / 4; // Horizontal limitation at rotation
+// controls.minAzimuthAngle = Math.PI / 4; // Horizontal limitation at rotation
+
+// controls.enableRotate = true;
+// controls.enableZoom = true;
+// controls.dampingFactor = 0.01;
 
 // responsiveness
 window.addEventListener("resize", () => {
@@ -54,7 +64,6 @@ window.addEventListener("resize", () => {
 function animate() {
   window.requestAnimationFrame(animate);
   // mesh.rotation.y = clock.getElapsedTime();
-  mesh.lookAt(new THREE.Vector3(mouse.x - 0.5, -mouse.y + 0.5, 1));
 
   controls.update();
   renderer.render(scene, camera);
