@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import GUI from "lil-gui";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 
 // scene
@@ -13,58 +14,77 @@ const camera = new THREE.PerspectiveCamera(
 // Camera
 camera.position.z = 5;
 
-// sphere
-const geometry = new THREE.BoxGeometry(1, 2, 3);
-const Material = new THREE.MeshBasicMaterial({ color: "red" });
-const mesh = new THREE.Mesh(geometry, Material);
+// initial cube settings
+const params = {
+  width: 1,
+  height: 2,
+  depth: 3,
+  color: "#ff0000",
+  rotationY: 0,
+  rotationX: 0,
+  rotationZ: 0,
+};
 
-mesh.lookAt(new THREE.Vector3(-1, 1, 0));
+// material + geometry + mesh
+let geometry = new THREE.BoxGeometry(params.width, params.height, params.depth);
+let material = new THREE.MeshBasicMaterial({ color: params.color });
+let mesh = new THREE.Mesh(geometry, material);
 
 scene.add(mesh);
 
-// rendering model
+// WebGL Renderer
 const canvas = document.querySelector("canvas");
 const renderer = new THREE.WebGLRenderer({ canvas });
 renderer.setSize(window.innerWidth, window.innerHeight);
-
-// set pixel ratio
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-
-// clock for setting equal frames
-let clock = new THREE.Clock();
 
 // OrbitControls
 const controls = new OrbitControls(camera, canvas);
 
-// controls.enableDamping = true;
+// lil-gui setup
+const gui = new GUI();
 
-// controls.minDistance = 3;
-// controls.maxDistance = 10;
+// size folder
+const sizeFolder = gui.addFolder("Cube Size");
 
-// controls.minZoom = 2;
-// controls.maxZoom = 10;
+sizeFolder.add(params, "width", 0, 10).onChange(updateGeometry);
+sizeFolder.add(params, "height", 0, 10).onChange(updateGeometry);
+sizeFolder.add(params, "depth", 0, 10).onChange(updateGeometry);
+sizeFolder.add(params, "rotationY", -Math.PI, Math.PI).onChange((value) => {
+  mesh.rotation.y = value;
+});
+sizeFolder.add(params, "rotationX", -Math.PI, Math.PI).onChange((value) => {
+  mesh.rotation.x = value;
+});
+sizeFolder.add(params, "rotationZ", -Math.PI, Math.PI).onChange((value) => {
+  mesh.rotation.z = value;
+});
 
-// controls.minPolarAngle = Math.PI / 4; // Vertical limitation at rotation
-// controls.maxPolarAngle = Math.PI / 1.25; // Vertical limitation at rotation
+// color controller
+gui.addColor(params, "color").onChange((value) => {
+  mesh.material.color.set(value);
+});
 
-// controls.maxAzimuthAngle = -Math.PI / 4; // Horizontal limitation at rotation
-// controls.minAzimuthAngle = Math.PI / 4; // Horizontal limitation at rotation
-
-// controls.enableRotate = true;
-// controls.enableZoom = true;
-// controls.dampingFactor = 0.01;
+// function to rebuild geometry after size change
+function updateGeometry() {
+  mesh.geometry.dispose(); // clean old geometry
+  mesh.geometry = new THREE.BoxGeometry(
+    params.width,
+    params.height,
+    params.depth,
+  );
+}
 
 // responsiveness
 window.addEventListener("resize", () => {
   camera.aspect = window.innerWidth / window.innerHeight;
-  renderer.setSize(window.innerWidth, window.innerHeight);
   camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
 });
 
+// animate
 function animate() {
-  window.requestAnimationFrame(animate);
-  // mesh.rotation.y = clock.getElapsedTime();
-
+  requestAnimationFrame(animate);
   controls.update();
   renderer.render(scene, camera);
 }
