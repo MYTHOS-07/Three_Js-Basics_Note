@@ -10,8 +10,6 @@ const camera = new THREE.PerspectiveCamera(
   100,
 );
 
-let textureLoader = new THREE.TextureLoader();
-
 // Camera
 camera.position.z = 5;
 
@@ -29,6 +27,9 @@ const canvas = document.querySelector("canvas");
 const renderer = new THREE.WebGLRenderer({ canvas });
 renderer.setSize(window.innerWidth, window.innerHeight);
 
+// set pixel ratio
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
 // clock for setting equal frames
 let clock = new THREE.Clock();
 
@@ -41,6 +42,13 @@ const mouse = { x: 0, y: 0 };
 window.addEventListener("mousemove", (e) => {
   mouse.x = e.clientX / window.innerWidth;
   mouse.y = e.clientY / window.innerHeight;
+});
+
+// responsiveness
+window.addEventListener("resize", () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  camera.updateProjectionMatrix();
 });
 
 function animate() {
