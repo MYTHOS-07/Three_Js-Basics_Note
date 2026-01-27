@@ -1,5 +1,4 @@
 import * as THREE from "three";
-import GUI from "lil-gui";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 
 // scene
@@ -14,22 +13,37 @@ const camera = new THREE.PerspectiveCamera(
 // Camera
 camera.position.z = 5;
 
-// initial cube settings
-const params = {
-  width: 1,
-  height: 2,
-  depth: 3,
-  color: "#ff0000",
-  rotationY: 0,
-  rotationX: 0,
-  rotationZ: 0,
-};
+// // light
 
-// material + geometry + mesh
-let geometry = new THREE.BoxGeometry(params.width, params.height, params.depth);
-let material = new THREE.MeshBasicMaterial({ color: params.color });
+// ambient light
+// const ambientLight = new THREE.AmbientLight();
+// scene.add(ambientLight);
+
+// const light = new THREE.DirectionalLight("white", 1);
+// light.position.set(1, 1, 0);
+// scene.add(light);
+
+// const helper = new THREE.DirectionalLightHelper(light, 1);
+// scene.add(helper);
+
+// const light = new THREE.PointLight("white", 3, 100);
+// light.position.set(3, 2, 1);
+// scene.add(light);
+
+// const helper = new THREE.PointLightHelper(light, 1);
+// scene.add(helper);
+
+const light = new THREE.SpotLight("white", 10);
+light.position.set(1, 2, 1);
+scene.add(light);
+
+const helper = new THREE.SpotLightHelper(light);
+scene.add(helper);
+
+// Box
+const geometry = new THREE.BoxGeometry(1, 2, 3);
+let material = new THREE.MeshPhysicalMaterial({ color: "red" });
 let mesh = new THREE.Mesh(geometry, material);
-
 scene.add(mesh);
 
 // WebGL Renderer
@@ -41,40 +55,6 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 // OrbitControls
 const controls = new OrbitControls(camera, canvas);
 
-// lil-gui setup
-const gui = new GUI();
-
-// size folder
-const sizeFolder = gui.addFolder("Cube Size");
-
-sizeFolder.add(params, "width", 0, 10).onChange(updateGeometry);
-sizeFolder.add(params, "height", 0, 10).onChange(updateGeometry);
-sizeFolder.add(params, "depth", 0, 10).onChange(updateGeometry);
-sizeFolder.add(params, "rotationY", -Math.PI, Math.PI).onChange((value) => {
-  mesh.rotation.y = value;
-});
-sizeFolder.add(params, "rotationX", -Math.PI, Math.PI).onChange((value) => {
-  mesh.rotation.x = value;
-});
-sizeFolder.add(params, "rotationZ", -Math.PI, Math.PI).onChange((value) => {
-  mesh.rotation.z = value;
-});
-
-// color controller
-gui.addColor(params, "color").onChange((value) => {
-  mesh.material.color.set(value);
-});
-
-// function to rebuild geometry after size change
-function updateGeometry() {
-  mesh.geometry.dispose(); // clean old geometry
-  mesh.geometry = new THREE.BoxGeometry(
-    params.width,
-    params.height,
-    params.depth,
-  );
-}
-
 // responsiveness
 window.addEventListener("resize", () => {
   camera.aspect = window.innerWidth / window.innerHeight;
@@ -82,9 +62,12 @@ window.addEventListener("resize", () => {
   renderer.setSize(window.innerWidth, window.innerHeight);
 });
 
+let clock = new THREE.Clock(true);
+
 // animate
 function animate() {
   requestAnimationFrame(animate);
+  mesh.rotation.y = clock.getElapsedTime() * 2;
   controls.update();
   renderer.render(scene, camera);
 }
