@@ -1,125 +1,133 @@
-import * as THREE from "three";
-import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 
-// Scene & Camera
+// 1. IMPORTS
+// We import everything we need from three.js and helpers.
+import * as THREE from 'three';
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
+
+
+// pistol url
+import pistolUrl from '../pistol.glb?url';
+
+// 2. BASIC SETUP: CANVAS, SCENE, CAMERA, RENDERER
+// Grab the <canvas> element from index.html
+const canvas = document.querySelector('canvas');
+
+// Create a new scene (this is like a 3D world container)
 const scene = new THREE.Scene();
 
+// Create a camera so we can see the scene
 const camera = new THREE.PerspectiveCamera(
-  75,
-  window.innerWidth / window.innerHeight,
-  0.1,
-  100,
+  75,                                     // field of view
+  window.innerWidth / window.innerHeight, // aspect ratio
+  0.1,                                    // near clipping plane
+  1000                                     // far clipping plane
 );
+camera.position.set(0, 1, 4); // move the camera back a bit
+scene.add(camera);
 
-camera.position.set(2, 1.5, 4);
+// Create the renderer that draws the scene onto the canvas
+const renderer = new THREE.WebGLRenderer({
+  canvas,
+  antialias: true, // smoother edges
+});
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.0;
 
-// Get Canvas
-const canvas = document.querySelector("canvas");
 
-//  Lighting
-const dirLight = new THREE.DirectionalLight("#ffffff", 2.0);
-dirLight.position.set(5, 5, 5);
+// 3. ORBIT CONTROLS (MOUSE TO ROTATE AROUND)
+// OrbitControls let us rotate, pan and zoom the camera with the mouse
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true; // make movement smooth
+controls.dampingFactor = 0.05;
+controls.target.set(0, 1, 0); // look slightly above the origin
+
+
+// 4. BASIC LIGHTING + HDRI ENVIRONMENT
+// A simple ambient light so the model is never completely dark
+const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+scene.add(ambientLight);
+
+// A directional light that acts like the sun
+const dirLight = new THREE.DirectionalLight(0xffffff, 1);
+dirLight.position.set(5, 10, 5);
 scene.add(dirLight);
 
-// Base material (Physical)
-const baseMaterial = new THREE.MeshPhysicalMaterial({
-  color: "#98dfff",
-  roughness: 0.4,
-  metalness: 0.1,
-  clearcoat: 1.0,
-  clearcoatRoughness: 0.1,
-});
+// Optional: load an HDRI from the web to get realistic reflections.
+// You can change this URL to any other HDRI you like.
+const rgbeLoader = new RGBELoader();
+rgbeLoader.load(
+  'https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/4k/belfast_farmhouse_4k.hdr',
+  (texture) => {
+    // Tell three.js this is an environment map
+    texture.mapping = THREE.EquirectangularReflectionMapping;
 
-// Separate materials per mesh so they can change color independently
-const boxMaterial = baseMaterial.clone();
-boxMaterial.color.set("#98dfff");
+    // This makes materials reflect the HDRI
+    scene.environment = texture;
 
-const sphereMaterial = baseMaterial.clone();
-sphereMaterial.color.set("#98dfff");
-
-// Geometries
-const boxGeo = new THREE.BoxGeometry(1, 1, 1);
-const box = new THREE.Mesh(boxGeo, boxMaterial);
-box.position.x = -1.5;
-scene.add(box);
-
-const sphereGeo = new THREE.SphereGeometry(0.7, 32, 32);
-const sphere = new THREE.Mesh(sphereGeo, sphereMaterial);
-sphere.position.x = 1.5;
-scene.add(sphere);
-
-// RayCaster
-const rayCaster = new THREE.Raycaster();
-const pointer = new THREE.Vector2();
-let hoveredObject = null;
-let hoveredObjectOriginalColor = 0x000000;
-
-function onPointerMove(event) {
-
-  pointer.x = (event.clientX / window.innerWidth) * 2 - 1;
-  pointer.y = -(event.clientY / window.innerHeight) * 2 + 1;
-
-  // Update the ray with the camera and pointer position
-  rayCaster.setFromCamera(pointer, camera);
-
-  const intersects = rayCaster.intersectObjects([box, sphere]);
-  console.log(intersects);
-
-  if (intersects.length > 0) {
-    const hitObject = intersects[0].object;
-
-    // If we're hovering a new object, restore the previous one first
-    if (hoveredObject && hoveredObject !== hitObject) {
-      hoveredObject.material.color.setHex(hoveredObjectOriginalColor);
-    }
-
-    // If this is a new hover target, remember its original color
-    if (hoveredObject !== hitObject) {
-      hoveredObject = hitObject;
-      hoveredObjectOriginalColor = hoveredObject.material.color.getHex();
-    }
-
-    // Apply hover highlight with a different color for each element
-    if (hoveredObject === box) {
-      hoveredObject.material.color.setHex(0xff5555); // red-ish for box
-    } else if (hoveredObject === sphere) {
-      hoveredObject.material.color.setHex(0x55ff55); // green-ish for sphere
-    }
-  } else if (hoveredObject) {
-    // Raycaster is no longer hitting anything: this is effectively "mouse leave"
-    hoveredObject.material.color.setHex(hoveredObjectOriginalColor);
-    hoveredObject = null;
+    // This shows the HDRI as the background. Remove this line
+    // if you want a solid color background instead.
+    // scene.background = texture;
+  },
+  undefined,
+  (error) => {
+    console.error('Failed to load HDRI:', error);
   }
-}
+);
 
-window.addEventListener("mousemove", onPointerMove);
 
-// Renderer
-const renderer = new THREE.WebGLRenderer({ canvas });
-renderer.setSize(window.innerWidth, window.innerHeight);
+// 5. LOAD THE 3D MODEL (GLTF / GLB)
+const gltfLoader = new GLTFLoader();
 
-// Controls (Optional)
-const controls = new OrbitControls(camera, canvas);
-controls.enableDamping = true;
+gltfLoader.load(
+  pistolUrl,
+  (gltf) => {
+    const model = gltf.scene;
 
-// Animate
-function animate() {
-  requestAnimationFrame(animate);
+    // Place the model at the center of the scene
+    model.position.set(1, 1, 1);
+    model.rotation.y = Math.PI / 2;
 
-  // box.rotation.y += 0.01;
-  // sphere.rotation.y += 0.01;
+    // Optional: make the model a bit bigger/smaller
+    model.scale.set(7, 7, 7);
 
-  controls.update();
-  renderer.render(scene, camera);
-}
+    // Add the model to the scene so we can see it
+    scene.add(model);
+  },
+  undefined,
+  (error) => {
+    console.error('Failed to load model:', error);
+  }
+);
 
-animate();
 
-// Resize Handler
-window.addEventListener("resize", () => {
+// 6. HANDLE WINDOW RESIZE
+window.addEventListener('resize', () => {
+  // Update camera
   camera.aspect = window.innerWidth / window.innerHeight;
-
   camera.updateProjectionMatrix();
 
+  // Update renderer
   renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 });
+
+
+// 7. ANIMATION LOOP (RENDER EVERY FRAME)
+function animate() {
+  // Update controls for smooth movement
+  controls.update();
+
+  // Render the scene from the point of view of the camera
+  renderer.render(scene, camera);
+
+  // Ask the browser to call animate() again on the next frame
+  requestAnimationFrame(animate);
+}
+
+// Start the loop
+animate();
